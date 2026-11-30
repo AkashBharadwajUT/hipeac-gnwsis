@@ -1,0 +1,18 @@
+\begin{table}[t]\centering\footnotesize
+\caption{KNN (tiled) on the KV260 board (PYNQ): measured vs HLS cycles at 100\,MHz, and the same design rebuilt for 300\,MHz.}
+\label{tab:board}
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Built for 100\,MHz} & \multicolumn{3}{c}{Built for 300\,MHz} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Design & Meas./HLS & Static & Max OK & HLS cycles & WNS & Speedup \\
+& cycles & Fmax (MHz) & clock (MHz) & 300 vs 100 & (ns) & 300 vs 100 \\
+\midrule
+No directives & +0.0\% & 172 & 300 & 1.97$\times$ & +0.224 & 1.52$\times$ \\
+ZCU104 Pareto \#433 & +8.8\% & 160 & 300 & 1.01$\times$ & +0.211 & 2.91$\times$ \\
+KV260 GA fastest & +5.0\% & 122 & 150 & 0.88$\times$ & $-$1.533 & 3.27$\times$$^\dagger$ \\
+\bottomrule
+\end{tabular}}
+\\[2pt]\raggedright\scriptsize Static Fmax (MHz) from post-route timing of the 100\,MHz build; Max OK (MHz): highest tested clock with correct output (tested 100, 150, 214.3, 250, 300). HLS cycles: the 300\,MHz build vs the 100\,MHz build. Speedup: measured wall time, 300\,MHz build vs 100\,MHz build. $^\dagger$Fails timing at 300\,MHz (achieved $\approx$206\,MHz) but ran correctly there; within specification (measured cycles at 206\,MHz): 2.24$\times$.
+\end{table}

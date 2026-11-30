@@ -26,8 +26,8 @@ The study has two complementary lanes; everything below this section is the orig
 **Added files**
 
 - `kv260_synthesis.py`, `kv260_all_results.csv`, `output/<app>/kv260_results.csv`: early KV260 smoke-test synthesis (ZCU104 Pareto configurations on `xck26-sfvc784-2LV-c`, Vitis HLS 2022.2, selected kernels).
-- `gnosis-laneB/`: **Tool-version drift study on ZCU104.** Re-synthesis of all 961 transfer designs on `xczu7ev-ffvc1156-2-e` with Vitis HLS 2022.2 and a golden-row check with 2025.2 (top-7 fastest per kernel), to isolate tool effects from device effects. Key finding: drift is a one-step change at the 2021.1 → 2022.2 boundary (median 1.82×); 2022.2 and 2025.2 produce identical schedules. Scripts, results (4 CSVs) and its own `README.md` are inside the folder.
-- `gnosis-laneC/`: **KV260 design-space exploration and board validation.** GenHLSOptimizer (NSGA-II) on the KV260, worst-case re-scoring, transfer of 961 ZCU104 Pareto designs to the KV260, out-of-context place-and-route at 100 and 300 MHz, and on-board measurements with PYNQ. Scripts, results, figures and its own `README.md` and `requirements.txt` (Python 3.6, needed by GenHLSOptimizer) are inside the folder.
+- `gnosis-laneB/`: **ZCU104 tool-version validation.** With directives applied (five kernels), Vitis HLS 2022.2 reproduces the 2021.1 latency (median ratio 1.000, 63% cycle-exact). The earlier runs without applied directives are invalid for tool-version comparison and have been moved to `results/superseded/`. No validated 2025.2 comparison is claimed. See `gnosis-laneB/README.md` for details.
+- `gnosis-laneC/`: **KV260 design-space exploration and board validation.** GenHLSOptimizer (NSGA-II) on the KV260, worst-case re-scoring, transfer of 650 ZCU104 Pareto designs across six kernels to the KV260, out-of-context place-and-route at 100 and 300 MHz, and on-board measurements with PYNQ. Scripts, results, figures and its own `README.md` and `requirements.txt` (Python 3.6, needed by GenHLSOptimizer) are inside the folder.
 
 ## Repository Structure
 

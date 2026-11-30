@@ -1,0 +1,22 @@
+\begin{table}[t]\centering\footnotesize
+\caption{Offline reproduction of GN$\Omega$SIS results from the released data.}
+\label{tab:repro}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{1.9cm}@{}}
+\toprule
+& Metric & Paper & Ours \\
+\midrule
+Data & Designs, Table 2 vs CSVs (extra 8,103: Lud baseline 3,314, Kalman 4,789) & 215,021 & 223,124 \\
+Data & Feasible / not synth. / not feasible & 81.5 / 16.7 / 1.8\% & 81.4 / 16.7 / 1.8\% \\
+Data & Latency range (after dropping 5,497 placeholder rows) & 0.03\,$\mu$s--201.3\,s & 0.03\,$\mu$s--201.3\,s \\
+Clock & Mean speedup, ZCU104 100\,MHz (Pareto designs) & 19.9$\times$ & 22.2$\times$ \\
+Clock & Speedup gain 200 vs 100\,MHz (ratio of means) & 1.63$\times$ & 1.59$\times$ \\
+Clock & Speedup gain 300 vs 200\,MHz (means dominated by outliers) & 1.18$\times$ & 1.03$\times$ median; 14.5$\times$ mean \\
+Clock & HLS time +200 / +300\,MHz & +16.4\% / +54.4\% & +19.3\% / +58.9\% \\
+Clock & Fastest latency 200/300 vs 100\,MHz (median over kernels; the clock alone gives 2 / 3) & -- & 1.99 / 2.96$\times$ \\
+Device & U200 vs ZCU104 speedup (100\,MHz) & 1.33$\times$ & 1.36$\times$ \\
+Device & U200/ZCU104 DSP, FF, LUT & 2, 1.78, 1.34$\times$ & 1.80, 1.61, 1.46$\times$ \\
+Device & BRAM lower on U200 & 1.89$\times$ & 2.65$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -14,7 +14,7 @@ to separate tool-version drift from device-portability effects.
 | Device | ZCU104 `xczu7ev-ffvc1156-2-e` (source/reference device; same as the GNΩSIS dataset) |
 | Clock | 10 ns (100 MHz) |
 | Python | 3.x with pandas |
-| Server | caes-lab1 (128 threads, `/local/scratch/$USER` workspace) |
+| Server | lab server, 128 threads, `/local/scratch/$USER` workspace |
 | Transfer designs | `gnosis-laneC/results/transfer/transfer_designs_full.csv` (961 rows from Lane C) |
 
 ```bash
@@ -32,22 +32,20 @@ adjust `ROOT` and `DEVICE` at the top of `zcu104_synthesis.py` if your paths dif
 scripts/
   zcu104_synthesis.py   Re-synthesise designs from transfer_designs_full.csv on ZCU104.
                         Flags: --app, --dry-run, --reparse, --top-n N, --out-prefix TAG
-  zcu104_analysis.py    Join re-synthesis results with the 2021.1 dataset baselines; print
-                        and save per-kernel latency-ratio tables (2022.2 vs 2021.1,
-                        2022.2 vs 2025.2, 3-version progression).
+  zcu104_analysis.py    Join re-synthesis results with the 2021.1 dataset values and print
+                        per-kernel latency-ratio tables.
 
 results/
-  zcu104_all_results.csv          961 designs, Vitis HLS 2022.2 on ZCU104 (10 ns clock).
-                                  Columns: App, Run_ID, Version_ZCU104, Latency_DS_ms, Pragmas,
-                                           Synth_OK, Latency_ZCU104_ms, Cycles_ZCU104,
-                                           BRAM_ZCU104_pct, DSP_ZCU104_pct,
-                                           FF_ZCU104_pct, LUT_ZCU104_pct
-  zcu104_2025_all_results.csv     44 designs (top-7 fastest per kernel from 2022.2 results),
-                                  Vitis HLS 2025.2 on ZCU104.
-  zcu104_analysis_results.csv     Per-design joined table: 2022.2 latency + 2021.1 baseline +
-                                  ratio_2022_over_2021 (961 rows).
-  zcu104_3ver_results.csv         Per-design joined table for the 44 golden rows:
-                                  ratio_2022_over_2021, ratio_2025_over_2021, ratio_2025_over_2022.
+  zcu104_2022_valid_5kernels.csv            422 designs of five kernels (MD KNN, SPMV, Stencil2D,
+                                            Stencil3D, KNN baseline), Vitis HLS 2022.2 on ZCU104, 10 ns.
+                                            Directives applied (cycle counts vary per kernel).
+                                            This is the run the report uses (Sec. IV-C).
+  zcu104_2022_valid_5kernels_paired.csv     Per design: dataset (2021.1) vs 2022.2 latency and resources.
+  zcu104_2022_valid_5kernels_per_kernel.csv Median latency ratio, share within 0.5%, Spearman, cycle-exact share.
+  zcu104_2022_valid_5kernels_summary.csv    All five kernels together.
+  superseded/                               Earlier batches in which the directives were not applied
+                                            (one cycle count per kernel). Kept for transparency only;
+                                            do not use.
 ```
 
 ## Reproducing
@@ -80,27 +78,26 @@ python zcu104_analysis.py
 The script writes per-app CSVs to `zcu104_results/` and merges them to `zcu104_all_results.csv`.
 See `--dry-run` to preview which rows will be synthesised before committing to a run.
 
-## Key findings (§4.3 of the report)
+## Key findings (Sec. IV-C of the report)
 
-> **Note (29 Nov 2026):** The 2022.2 / 2021.1 ratios below compare the **unoptimised
-> (plain-kernel) 2022.2 synthesis** against the **optimised 2021.1 GNΩSIS baselines**.
-> `inject_pragmas` could not be verified to inject all directive combinations correctly
-> for every kernel, so the cycle count per kernel is constant across all transfer designs.
-> As a result these ratios reflect the combined effect of tool drift *and* the absence of
-> optimisations, not pure tool drift.  The **clean finding is the 2025.2 / 2022.2 column**:
-> both tool versions produce bit-identical schedules (ratio = 1.000 for every kernel),
-> confirming that no further drift occurred after the 2021.1 → 2022.2 step.
+On the ZCU104 part itself, Vitis HLS 2022.2 reproduces the 2021.1 dataset latency for the five kernels with a valid
+run (422 designs): median latency ratio 1.000 in every kernel, 63% of designs cycle-exact, rank correlation 0.98,
+Pearson 1.00. Resources shift slightly: after truncating to whole percent, as the dataset does, 69% of DSP, 81% of FF
+and 20% of LUT values match exactly. So for these kernels the changes seen on the KV260 are device effects.
 
-| Kernel | Median ratio 2022.2 / 2021.1 | Median ratio 2025.2 / 2021.1 | 2025.2 / 2022.2 |
-|---|---|---|---|
-| machsuite-md-knn | 1.000 | 1.000 | **1.000** |
-| machsuite-spmv-ellpack | 1.000 | 1.000 | **1.000** |
-| machsuite-stencil2d | 3.230 | 0.985 | **1.000** |
-| machsuite-stencil3d | 1.531 | 1.531 | **1.000** |
-| rodinia-knn-0-baseline | 2.000 | 2.000 | **1.000** |
-| rodinia-knn-1-tiling | 1.964 | 1.405 | **1.000** |
-| rodinia_pathfinder_0_baseline_0 | 1.978 | 1.982 | **1.000** |
-| **ALL (median)** | **1.954** | **1.053** | **1.000** |
+| Kernel | Paired designs | Median latency ratio 2022.2 / 2021.1 | Within 0.5% | Latency rank corr. |
+|---|---|---|---|---|
+| MD KNN | 20 | 1.000 | 90% | 0.67 |
+| SPMV | 13 | 1.000 | 77% | 1.00 |
+| Stencil2D | 167 | 1.000 | 87% | 0.98 |
+| Stencil3D | 217 | 0.999 | 41% | 0.88 |
+| KNN (baseline) | 2 | 1.000 | 100% | n/a |
+
+**Not covered:** for KNN (tiled) and Pathfinder the re-runs did not apply their directives, so they are excluded; the
+tool effect for KNN (tiled) rests on lane C's test rows on the ZCU104 part (`gnosis-laneC/`). The 2025.2 check
+compared directive-free kernels only (identical cycle counts to 2022.2), so it does not show anything about
+optimised designs. The runs use Vitis's default scheduling options; GenHLSOptimizer's script also sets
+`config_compile -pipeline_loops 0` and `config_array_partition -complete_threshold 0 -throughput_driven off`.
 
 ## Notes on reading the results
 
@@ -108,11 +105,6 @@ See `--dry-run` to preview which rows will be synthesised before committing to a
   with a variable trip count. `zcu104_synthesis.py` reads `LatencyWorst` from
   `ModuleInfo.Metrics.<top>.Latency.LatencyWorst` in `csynth.rpt`. Compare only against
   `ds_latency_ms` from `transfer_designs_full.csv` (also worst-case).
-- **Drift is a 2021.1 → 2022.2 step change.** The ratio_2025_over_2022 column is 1.000 for all
-  kernels, confirming that 2022.2 and 2025.2 produce identical schedules on this device/clock.
-- **Fixed vs variable latency.** Fixed-latency designs drift more (median 1.96×, range 0.07–3.26×)
-  than variable-latency ones (median 1.00×, range 0.12–2.37×).
 - **1 h rule:** as in the paper, synthesis over 1 h counts as not synthesisable (`Synth_OK = False`).
-  All 961 designs completed successfully under this limit.
 - **Report paths** (project dir) are deleted after synthesis; raw HLS reports are saved to
   `report_NNNN/` and re-parsed with `--reparse`.
